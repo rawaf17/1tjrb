@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Found My Park - رواف</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-dark: #1a252f;
+            --accent-gold: #d4af37;
+            --bg-light: #f8f9fa;
+            --white: #ffffff;
+            --danger: #e74c3c;
+            --success: #27ae60;
+            --gray: #95a5a6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #2c3e50;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 370px;
+            height: 720px;
+            background: var(--white);
+            border-radius: 45px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+            border: 10px solid #333;
+        }
+
+        /* شاشة البداية */
+        #splash {
+            position: absolute;
+            inset: 0;
+            background: var(--primary-dark);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: 0.8s ease-in-out;
+        }
+
+        .car-move { font-size: 60px; color: var(--accent-gold); animation: drive 2.5s infinite linear; }
+        @keyframes drive { 0% { transform: translateX(200px); } 100% { transform: translateX(-200px); } }
+
+        .btn-start {
+            margin-top: 40px;
+            padding: 12px 50px;
+            background: var(--accent-gold);
+            border: none;
+            border-radius: 25px;
+            color: var(--primary-dark);
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        /* التنسيقات العامة للمحتوى */
+        .page { display: none; padding: 20px; height: 100%; overflow-y: auto; background: var(--bg-light); box-sizing: border-box; }
+        .main-screen { padding: 20px; display: none; height: 90%; overflow-y: auto; }
+        .header-title { text-align: center; color: var(--primary-dark); margin-bottom: 25px; }
+        .back-nav { cursor: pointer; color: var(--primary-dark); font-weight: bold; margin-bottom: 20px; display: block; }
+
+        /* القائمة الرئيسية */
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .menu-card {
+            background: var(--white);
+            padding: 20px 10px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            cursor: pointer;
+            border: 1px solid #f0f0f0;
+            transition: 0.3s;
+        }
+        .menu-card:hover { border-color: var(--accent-gold); transform: translateY(-3px); }
+        .menu-card i { font-size: 28px; color: var(--accent-gold); margin-bottom: 10px; display: block; }
+        .menu-card span { font-size: 14px; font-weight: bold; color: var(--primary-dark); }
+
+        /* البطاقات والقوائم */
+        .list-item, .card-box {
+            background: var(--white);
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+
+        /* أزرار الدفع والطلب */
+        .action-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .action-btn.ordered { background: var(--gray); cursor: default; }
+
+        /* المواقف */
+        .parking-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+        .spot {
+            height: 70px; border-radius: 10px; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; font-size: 12px; font-weight: bold; color: white;
+        }
+        .available { background: var(--success); cursor: pointer; }
+        .occupied { background: var(--danger); opacity: 0.6; }
+        .near-gate { border: 3px solid var(--accent-gold); }
+
+        /* المودال */
+        .modal {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            background: white; border-radius: 30px 30px 0 0;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.2);
+            padding: 25px; box-sizing: border-box; display: none; z-index: 2000;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div id="splash">
+        <div class="car-move"><i class="fas fa-car-side"></i></div>
+        <h2 style="margin-top:20px;">FOUND MY PARK</h2>
+        <p>لحياة أسرع وأسهل</p>
+        <button class="btn-start" onclick="enterApp()">ابدأ الآن</button>
+    </div>
+
+    <div id="home" class="main-screen">
+        <div class="header-title">
+            <h3>مرحباً، نورة العيسى 👋</h3>
+        </div>
+        <div class="menu-grid">
+            <div class="menu-card" onclick="showPage('page-locations')"><i class="fas fa-map-marked-alt"></i><span>حجز موقف</span></div>
+            <div class="menu-card" onclick="showPage('page-unpaid')"><i class="fas fa-hand-holding-usd"></i><span>حجوزات معلقة</span></div>
+            <div class="menu-card" onclick="showPage('page-tickets')"><i class="fas fa-ban"></i><span>المخالفات</span></div>
+            <div class="menu-card" onclick="showPage('page-profile')"><i class="fas fa-user-tie"></i><span>السائق</span></div>
+            <div class="menu-card" onclick="showPage('page-services')"><i class="fas fa-concierge-bell"></i><span>الخدمات</span></div>
+            <div class="menu-card" onclick="showPage('page-history')"><i class="fas fa-history"></i><span>حجوزات سابقة</span></div>
+            <div class="menu-card" onclick="showPage('page-founder')" style="grid-column: span 2; background: var(--primary-dark);"><i class="fas fa-crown" style="color:var(--accent-gold)"></i><span style="color:white">مؤسس التطبيق</span></div>
+        </div>
+    </div>
+
+    <div id="page-locations" class="page">
+        <span class="back-nav" onclick="goHome()"><i class="fas fa-arrow-right"></i> رجوع</span>
+        <h4>اختر الوجهة</h4>
+        <div class="list-item flex-between" onclick="openMap('رياض بارك')"><span>رياض بارك</span> <i class="fas fa-chevron-left"></i></div>
+        <div class="list-item flex-between" onclick="openMap('البوليفارد')"><span>البوليفارد</span> <i class="fas fa-chevron-left"></i></div>
+        <div class="list-item flex-between" onclick="openMap('المطار')"><span>المطار الدولي</span> <i class="fas fa-chevron-left"></i></div>
+        <div class="list-item flex-between" onclick="openMap('كافد')"><span>كافد KAFD</span> <i class="fas fa-chevron-left"></i></div>
+    </div>
+
+    <div id="page-map" class="page">
+        <span class="back-nav" onclick="showPage('page-locations')"><i class="fas fa-arrow-right"></i> رجوع</span>
+        <h4 id="map-title">اسم المكان</h4>
+        <div style="background:#333; color:white; text-align:center; padding:5px; border-radius:5px; font-size:12px;">البوابة الرئيسية</div>
+        <div class="parking-grid">
+            <div class="spot available near-gate" onclick="selectSpot('A1')">A1<br>متاح</div>
+            <div class="spot occupied near-gate">A2<br>محجوز</div>
+            <div class="spot available" onclick="selectSpot('B5')">B5<br>متاح</div>
+            <div class="spot available" onclick="selectSpot('C2')">C2<br>متاح</div>
+            <div class="spot occupied">D1<br>محجوز</div>
+            <div class="spot available" onclick="selectSpot('E4')">E4<br>متاح</div>
+        </div>
+    </div>
+
+    <div id="page-unpaid" class="page">
+        <span class="back-nav" onclick="goHome()"><i class="fas fa-arrow-right"></i> رجوع</span>
+        <h4>فواتير بانتظار الدفع</h4>
+        
+        <div id="bill-1" class="card-box">
+            <div class="flex-between"><strong>موقف المطار - P3</strong> <span style="color:var(--danger); font-weight:bold;">45 ريال</span></div>
+            <small>التاريخ: 16 فبراير | الموعد: 10:00 AM</small><br>
+            <small>المدة: ساعتين</small>
+            <button class="action-btn" style="width:100%; margin-top:10px;" onclick="payBill('bill-1')">دفع الآن</button>
+        </div>
+
+        <div id="bill-2" class="card-box">
+            <div class="flex-between"><strong>رياض بارك - بوابة 2</strong> <span style="color:var(--danger); font-weight:bold;">20 ريال</span></div>
+            <small>التاريخ: 15 فبراير | الموعد: 08:30 PM</small><br>
+            <small>المدة: ساعة واحدة</small>
+            <button class="action-btn" style="width:100%; margin-top:10px;" onclick="payBill('bill-2')">دفع الآن</button>
+        </div>
+
+        <div id="no-bills" style="display:none; text-align:center; margin-top:50px; color:var(--success);">
+            <i class="fas fa-check-double" style="font-size:40px;"></i>
+            <p>تم سداد جميع الحجوزات</p>
+        </div>
+    </div>
+
+    <div id="page-services" class="page">
+        <span class="back-nav" onclick="goHome()"><i class="fas fa-arrow-right"></i> رجوع</span>
+        <h4>خدمات إضافية</h4>
+        <div class="list-item flex-between">
+            <div><strong>غسيل خارجي</strong><br><small>30 ريال</small></div>
+            <button class="action-btn" onclick="requestService(this)">طلب</button>
+        </div>
+        <div class="list-item flex-between">
+            <div><strong>تغيير زيت</strong><br><small>120 ريال</small></div>
+            <button class="action-btn" onclick="requestService(this)">طلب</button>
+        </div>
+        <div class="list-item flex-between">
+            <div><strong>تعبئة هواء</strong><br><small>10 ريال</small></div>
+            <button class="action-btn" onclick="requestService(this)">طلب</button>
+        </div>
+    </div>
+
+    <div id="page-profile" class="page">
+        <span class="back-nav" onclick="goHome()"><i class="fas fa-arrow-right"></i> رجوع</span>
+        <div style="text-align: center;">
+            <i class="fas fa-user-circle" style="font-size: 80px; color: var(--accent-gold);"></i>
+            <h3>نورة العيسى</h3>
+            <div class="card-box" style="text-align: right;">
+                <p>نوع السيارة: <strong>مرسيدس</strong></p>
+                <p>اللوحة: <strong>ن ن ر ٢٣٣</strong></p>
+                <p>الرخصة: <span style="color:var(--success)">✅ متوفرة</span></p>
+                <p>التأمين: <span style="color:var(--success)">✅ متوفر</span></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-tickets" class="page">
+        <span class="back-nav" onclick="goHome()"><i class="fas fa-arrow-right"></i> رجوع</span>
+        <h4 style="color:var(--success); text-align:center;">لا يوجد مخالفات حالية</h4>
+        <div class="card-box" style="font-size: 13px;">
+            <strong>تنبيهات لتجنب المخالفة:</strong>
+            <ul>
+                <li>الالتزام بحدود الموقف المخصصة.</li>
+                <li>الدفع الفوري بعد انتهاء المدة.</li>
+                <li>عدم الوقوف في مواقف ذوي الاحتياجات.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div id="page-history" class="page">
+        <span class="back-nav" onclick="goHome()"><i class="fas fa-arrow-right"></i> رجوع</span>
+        <div class="card-box"><strong>جامعة الملك سعود</strong><br><small>10 فبراير 2026 - 15 ريال</small></div>
+        <div class="card-box"><strong>المستشفى</strong><br><small>05 فبراير 2026 - 10 ريال</small></div>
+        <div class="card-box"><strong>حديقة الحيوان</strong><br><small>01 فبراير 2026 - 25 ريال</small></div>
+    </div>
+
+    <div id="page-founder" class="page" style="background:var(--primary-dark); color:white; text-align:center;">
+        <span class="back-nav" onclick="goHome()" style="color:white;"><i class="fas fa-arrow-right"></i> رجوع</span>
+        <i class="fas fa-award" style="font-size:80px; color:var(--accent-gold); margin-top:100px;"></i>
+        <h1>رواف</h1>
+        <p>Founder of Found My Park</p>
+        <p style="margin-top:100px; font-size:10px; opacity:0.5;">حقوق الفكرة والتصميم محفوظة 2026 ©</p>
+    </div>
+
+    <div id="booking-modal" class="modal">
+        <h3 id="modal-spot-id">موقف A1</h3>
+        <p>السعر: 15 ريال / ساعة</p>
+        <p>المدة: 24 ساعة متاحة</p>
+        <button class="btn-start" style="width:100%;" onclick="confirmBooking()">تأكيد الحجز</button>
+        <button onclick="closeModal()" style="width:100%; background:none; border:none; margin-top:10px;">إلغاء</button>
+    </div>
+
+</div>
+
+<script>
+    // وظائف التنقل
+    function enterApp() {
+        document.getElementById('splash').style.transform = 'translateY(-100%)';
+        setTimeout(() => { document.getElementById('home').style.display = 'block'; }, 600);
+    }
+
+    function showPage(id) {
+        document.querySelectorAll('.page, .main-screen').forEach(p => p.style.display = 'none');
+        document.getElementById(id).style.display = 'block';
+    }
+
+    function goHome() { showPage('home'); }
+
+    // نظام المواقف
+    function openMap(title) {
+        document.getElementById('map-title').innerText = title;
+        showPage('page-map');
+    }
+
+    function selectSpot(id) {
+        document.getElementById('modal-spot-id').innerText = "تأكيد حجز الموقف " + id;
+        document.getElementById('booking-modal').style.display = 'block';
+    }
+
+    function closeModal() { document.getElementById('booking-modal').style.display = 'none'; }
+
+    function confirmBooking() {
+        alert("تم الحجز بنجاح! سيتم إضافة الفاتورة لحسابك.");
+        closeModal();
+        goHome();
+    }
+
+    // نظام الدفع (حذف العنصر عند الدفع)
+    let unpaidCount = 2;
+    function payBill(billId) {
+        const bill = document.getElementById(billId);
+        bill.style.transition = "0.5s";
+        bill.style.opacity = "0";
+        bill.style.transform = "scale(0.8)";
+        
+        setTimeout(() => {
+            bill.remove();
+            unpaidCount--;
+            alert("تم الدفع بنجاح! شكراً لك.");
+            if(unpaidCount === 0) {
+                document.getElementById('no-bills').style.display = 'block';
+            }
+        }, 500);
+    }
+
+    // نظام الخدمات
+    function requestService(btn) {
+        btn.innerText = "تم الطلب ✓";
+        btn.classList.add('ordered');
+        btn.onclick = null; // تعطيل الزر بعد الطلب
+        alert("تم إرسال طلبك بنجاح، فريقنا في الطريق إليك.");
+    }
+</script>
+
+</body>
+</html>
